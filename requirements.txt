@@ -1,0 +1,5 @@
+imageio==2.38.0
+numpy==2.5.4
+opencv_contrib_python==4.14.0.94
+opencv_python==4.14.0.94
+yt-dlp==2026.08.19
