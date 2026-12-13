@@ -14,17 +14,14 @@ FPS = config.FPS
 PRIME = config.PRIME
 COLOR_DICT = config.COLOR_DICT
 
-BITS_PER_BLOCK = len(list(COLOR_DICT.keys())[0])  # כמה ביטים יש בכל בלוק (לפי אורך המפתח)
-READ_SIZE = 1024 * 1024  # קוראים את הקובץ ב-1MB כל פעם
+BITS_PER_BLOCK = len(list(COLOR_DICT.keys())[0]) 
+READ_SIZE = 1024 * 1024 
 
-# טבלה: מספר הסמל -> צבע
-# הופכים את הצבע (RGB -> BGR) כי ה-decode קורא עם cv2 שעובד ב-BGR
 colors = np.zeros((2 ** BITS_PER_BLOCK, 3), dtype=np.uint8)
 for key in COLOR_DICT:
     r, g, b = COLOR_DICT[key]
     colors[int(key, 2)] = [b, g, r]
 
-# כמה ביטים דולקים בכל בייט (בשביל ה-checksum)
 ones_in_byte = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 
 print("Loaded", len(COLOR_DICT), "colors,", BITS_PER_BLOCK, "bits per block")
@@ -58,7 +55,6 @@ def create_header(total_bits, name, ext, checksum):
 
 
 def bits_to_symbols(bits):
-    # כל 3 ביטים הופכים למספר אחד (0-7)
     bits = bits.reshape(-1, BITS_PER_BLOCK)
     result = np.zeros(len(bits), dtype=np.uint8)
     for i in range(BITS_PER_BLOCK):
@@ -67,8 +63,7 @@ def bits_to_symbols(bits):
 
 
 def read_symbols(filepath, header):
-    # מחזיר סמלים חלק אחרי חלק כדי לא לטעון קובץ ענק לזיכרון
-    leftover = np.array([], dtype=np.uint8)  # ביטים שנשארו ולא הספיקו לבלוק שלם
+    leftover = np.array([], dtype=np.uint8) 
 
     f = open(filepath, "rb")
     first = True
@@ -89,7 +84,6 @@ def read_symbols(filepath, header):
         yield bits_to_symbols(bits[:n])
     f.close()
 
-    # אם נשארו ביטים בסוף משלימים עם אפסים
     if len(leftover) > 0:
         last = np.zeros(BITS_PER_BLOCK, dtype=np.uint8)
         last[:len(leftover)] = leftover
@@ -104,7 +98,6 @@ def get_frames(filepath, header, blocks_per_frame):
             yield buffer[:blocks_per_frame]
             buffer = buffer[blocks_per_frame:]
 
-    # הפריים האחרון לא מלא אז משלימים עם אפסים
     if len(buffer) > 0:
         last = np.zeros(blocks_per_frame, dtype=np.uint8)
         last[:len(buffer)] = buffer
@@ -138,7 +131,7 @@ def encode_to_video(filepath, preset=None, crf=None):
     blocks_per_frame = cols * rows
 
     total_frames = math.ceil(total_blocks / blocks_per_frame)
-    if total_frames < FPS * 3:  # לפחות 3 שניות של וידאו
+    if total_frames < FPS * 3: 
         total_frames = FPS * 3
 
     writer = imageio.get_writer(output_video, fps=FPS, codec="libx264", macro_block_size=8,
@@ -152,8 +145,6 @@ def encode_to_video(filepath, preset=None, crf=None):
     for symbols in get_frames(filepath, header, blocks_per_frame):
         block_colors = colors[symbols].reshape(rows, cols, 3)
 
-        # מציירים כל פיקסל בתוך הבלוק לכל הבלוקים ביחד
-        # (הרווחים בין הבלוקים נשארים שחורים)
         for y in range(BLOCK_SIZE):
             for x in range(BLOCK_SIZE):
                 frame[y:rows * STEP:STEP, x:cols * STEP:STEP] = block_colors
@@ -162,7 +153,6 @@ def encode_to_video(filepath, preset=None, crf=None):
         written += 1
         print_progress(written, total_frames)
 
-    # אם הקובץ קטן מדי משלימים בפריימים שחורים
     if written < total_frames:
         frame[:] = 0
         while written < total_frames:
