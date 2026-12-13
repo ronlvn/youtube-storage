@@ -13,9 +13,8 @@ PRIME = config.PRIME
 COLOR_DICT = config.COLOR_DICT
 
 BITS_PER_BLOCK = len(list(COLOR_DICT.keys())[0])
-HEADER_SIZE = 8 + 128 + 8 + 4  # בבתים, אותו דבר כמו ב-encode
+HEADER_SIZE = 8 + 128 + 8 + 4  
 
-# רשימת הצבעים והמספר של כל צבע
 color_list = np.array(list(COLOR_DICT.values()), dtype=np.int32)
 symbol_list = np.array([int(k, 2) for k in COLOR_DICT.keys()], dtype=np.uint8)
 
@@ -23,12 +22,9 @@ ones_in_byte = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 
 
 def frame_to_symbols(frame, rows, cols):
-    # לוקחים את הפיקסל באמצע כל בלוק
     middle = BLOCK_SIZE // 2
     pixels = frame[middle:rows * STEP:STEP, middle:cols * STEP:STEP].astype(np.int32)
 
-    # מחפשים לכל פיקסל את הצבע הכי קרוב מהרשימה
-    # (הוידאו דחוס אז הצבעים לא יוצאים בדיוק אותו דבר)
     diff = pixels[:, :, None, :] - color_list[None, None, :, :]
     distance = (diff ** 2).sum(axis=3)
     closest = distance.argmin(axis=2)
@@ -44,8 +40,7 @@ def read_video_bytes(video_file, rows, cols):
 
     leftover = np.array([], dtype=np.uint8)
     first_frame = True
-    shifts = np.arange(BITS_PER_BLOCK - 1, -1, -1)  # בשביל להפריד כל סמל לביטים
-
+    shifts = np.arange(BITS_PER_BLOCK - 1, -1, -1)  
     while True:
         ok, frame = cap.read()
         if not ok:
@@ -61,7 +56,6 @@ def read_video_bytes(video_file, rows, cols):
 
         symbols = frame_to_symbols(frame, rows, cols)
 
-        # כל סמל -> 3 ביטים
         bits = (symbols[:, None] >> shifts) & 1
         bits = bits.flatten().astype(np.uint8)
         bits = np.concatenate([leftover, bits])
@@ -78,7 +72,6 @@ def bytes_to_text(data):
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
-        # סרטונים ישנים שמרו את השם ב-latin-1
         return data.decode("latin-1")
 
 
@@ -89,7 +82,6 @@ def decode_video(video_file, output_dir="."):
 
     data = bytearray()
 
-    # קודם קוראים את ה-header
     while len(data) < HEADER_SIZE:
         chunk = next(reader, None)
         if chunk is None:
@@ -126,7 +118,7 @@ def decode_video(video_file, output_dir="."):
         if len(data) == 0:
             chunk = next(reader, None)
             if chunk is None:
-                break  # הוידאו נגמר לפני הזמן
+                break  
             data += chunk
 
         need = total_bytes - written
