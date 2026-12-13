@@ -5,8 +5,6 @@ STEP = BLOCK_SIZE + SPACING
 FPS = 30
 PRIME = 104729
 
-# video settings, can change with --preset / --crf
-# veryslow = small video but takes forever, veryfast = fast but bigger video
 CRF = 18
 X264_PRESET = "veryslow"
 
